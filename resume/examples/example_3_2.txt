@@ -1,0 +1,537 @@
+import { createApp } from 'https://unpkg.com/petite-vue@0.2.2/dist/petite-vue.es.js';
+import { getCalendarTemplate, getEventIndexTemplate, getEventListTemplate } from './calendar-templates.js';
+import {
+    monthNames,
+    dayNames,
+    parseLocalDateTime,
+    toDateKey,
+    getEventDateKey,
+    byStart,
+    getPacificToday,
+    formatDateKey,
+    formatEventDate,
+    formatEventDateParts,
+    getCalendarEvents,
+    getCategory,
+    isHolidayEvent,
+    isPublicEvent,
+    isPastEvent
+} from './calendar-functions.js';
+
+const MAX_CHIPS_PER_DAY = 4;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// One seasonal accent per month, used for headers and date rails.
+const monthAccents = [
+    [37, 99, 235],   // January: winter blue
+    [219, 39, 119],  // February: camellia pink
+    [22, 163, 74],   // March: spring green
+    [124, 58, 237],  // April: jacaranda violet
+    [5, 150, 105],   // May: eucalyptus
+    [2, 132, 199],   // June: coastal sky blue
+    [234, 179, 8],   // July: sunshine yellow
+    [234, 88, 12],   // August: hot orange
+    [202, 138, 4],   // September: golden chaparral
+    [220, 38, 38],   // October: sunset red
+    [180, 83, 9],    // November: copper
+    [21, 128, 61]    // December: evergreen
+];
+
+const accent = (monthIndex, alpha) => `rgba(${monthAccents[monthIndex].join(', ')}, ${alpha})`;
+
+const monthYearLabel = date => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+// Petite Vue view model for the calendar page.
+const calendarApp = () => {
+    const events = getCalendarEvents();
+    const today = getPacificToday();
+    const years = [...new Set(events.map(event => parseLocalDateTime(event.start).getFullYear()))];
+
+    if (!years.length) years.push(today.year);
+
+    const activeYear = years.includes(today.year) ? today.year : years[0];
+
+    return {
+        monthNames,
+        dayNames,
+        events,
+        years,
+        today,
+        activeYear,
+        activeMonthIndex: activeYear === today.year ? today.month - 1 : 0,
+        modalDateKey: null,
+        showNextYearEvents: false,
+        showRecurringEvents: true,
+        showHolidayEvents: true,
+
+        getCategory,
+        isPastEvent,
+        formatEventDate,
+        formatEventDateParts,
+
+        // -------------------------------------------------------------------
+        // Filtering and grouping
+        // -------------------------------------------------------------------
+
+        // Events that pass the recurring and holiday toggles. Already sorted.
+        get filteredEvents() {
+            return this.events.filter(event => this.passesFilters(event));
+        },
+
+        passesFilters(event) {
+            if (!this.showRecurringEvents && event.isRecurring) return false;
+            if (!this.showHolidayEvents && isHolidayEvent(event)) return false;
+
+            return true;
+        },
+
+        getEventsForDateKey(dateKey) {
+            return this.filteredEvents.filter(event => getEventDateKey(event) === dateKey);
+        },
+
+        getEventsForMonth(year, monthIndex) {
+            return this.filteredEvents.filter(event => {
+                const start = parseLocalDateTime(event.start);
+
+                return start.getFullYear() === year && start.getMonth() === monthIndex;
+            });
+        },
+
+        // Public events in a given year, optionally only those from a date onward.
+        getPublicEvents(year, fromDateKey = '') {
+            return this.events.filter(event =>
+                parseLocalDateTime(event.start).getFullYear() === year &&
+                getEventDateKey(event) >= fromDateKey &&
+                isPublicEvent(event)
+            );
+        },
+
+        get upcomingEventIndex() {
+            return this.getPublicEvents(this.today.year, this.today.key);
+        },
+
+        get eventIndex() {
+            return this.getPublicEvents(this.activeYear);
+        },
+
+        // Groups filtered events by month, from a starting month through the end of a year.
+        getMonthGroups({ startYear, startMonthIndex, endYear }) {
+            const from = new Date(startYear, startMonthIndex, 1);
+            const to = new Date(endYear + 1, 0, 1);
+            const groups = new Map();
+
+            for (const event of this.filteredEvents) {
+                const start = parseLocalDateTime(event.start);
+                if (start < from || start >= to) continue;
+
+                const key = toDateKey(start).slice(0, 7);
+
+                if (!groups.has(key)) {
+                    groups.set(key, { key, label: monthYearLabel(start), events: [] });
+                }
+
+                groups.get(key).events.push(event);
+            }
+
+            return [...groups.values()];
+        },
+
+        // -------------------------------------------------------------------
+        // Upcoming schedule: this month, next month, the rest of the year, next year
+        // -------------------------------------------------------------------
+
+        getRelativeMonth(offset) {
+            const date = new Date(this.today.year, this.today.month - 1 + offset, 1);
+
+            return { year: date.getFullYear(), monthIndex: date.getMonth(), label: monthYearLabel(date) };
+        },
+
+        get thisMonthLabel() {
+            return this.getRelativeMonth(0).label;
+        },
+
+        get nextMonthLabel() {
+            return this.getRelativeMonth(1).label;
+        },
+
+        get thisMonthEvents() {
+            const { year, monthIndex } = this.getRelativeMonth(0);
+
+            return this.getEventsForMonth(year, monthIndex);
+        },
+
+        get nextMonthEvents() {
+            const { year, monthIndex } = this.getRelativeMonth(1);
+
+            return this.getEventsForMonth(year, monthIndex);
+        },
+
+        get laterMonthGroups() {
+            const { year, monthIndex } = this.getRelativeMonth(2);
+
+            return this.getMonthGroups({ startYear: year, startMonthIndex: monthIndex, endYear: this.today.year });
+        },
+
+        get nextYear() {
+            return this.years.find(year => year > this.today.year) || null;
+        },
+
+        get nextYearMonthGroups() {
+            return this.nextYear
+                ? this.getMonthGroups({ startYear: this.nextYear, startMonthIndex: 0, endYear: this.nextYear })
+                : [];
+        },
+
+        get hasNextYearEvents() {
+            return this.nextYearMonthGroups.length > 0;
+        },
+
+        // -------------------------------------------------------------------
+        // Month grid
+        // -------------------------------------------------------------------
+
+        // Leading blanks, one cell per day, then trailing blanks to finish the last week.
+        get visibleCalendarCells() {
+            const firstWeekday = new Date(this.activeYear, this.activeMonthIndex, 1).getDay();
+            const daysInMonth = new Date(this.activeYear, this.activeMonthIndex + 1, 0).getDate();
+            const trailing = (7 - ((firstWeekday + daysInMonth) % 7)) % 7;
+
+            return [
+                ...Array.from({ length: firstWeekday }, (_, i) => this.getEmptyCell(`empty-start-${i}`)),
+                ...Array.from({ length: daysInMonth }, (_, i) => this.getDayCell(i + 1)),
+                ...Array.from({ length: trailing }, (_, i) => this.getEmptyCell(`empty-end-${i}`))
+            ];
+        },
+
+        getEmptyCell(key) {
+            return { key, day: null, dateKey: '', events: [], visibleEvents: [], hiddenEventCount: 0, classes: 'calendar-day calendar-day-empty' };
+        },
+
+        getDayCell(day) {
+            const dateKey = toDateKey(new Date(this.activeYear, this.activeMonthIndex, day));
+            const events = this.getEventsForDateKey(dateKey);
+
+            return {
+                key: dateKey,
+                day,
+                dateKey,
+                events,
+                ...this.layoutChips(events),
+                classes: [
+                    'calendar-day',
+                    events.length && 'calendar-day-has-events',
+                    dateKey === this.today.key && 'calendar-day-today'
+                ].filter(Boolean).join(' ')
+            };
+        },
+
+        // Places event chips into the day's fixed slots. An event can ask to start
+        // a few rows down; anything that doesn't fit becomes "+N more".
+        layoutChips(events) {
+            const visibleEvents = [];
+            let nextSlot = 1;
+
+            for (const event of events) {
+                const offset = Math.min(3, Math.max(0, Number(event.calendarRowOffset) || 0));
+                const slot = nextSlot + offset;
+
+                if (slot > MAX_CHIPS_PER_DAY) break;
+
+                visibleEvents.push({ event, slot });
+                nextSlot = slot + 1;
+            }
+
+            return { visibleEvents, hiddenEventCount: events.length - visibleEvents.length };
+        },
+
+        // Long labels wrap onto more rows on wider screens.
+        getCalendarChipRowSpan(event) {
+            if (matchMedia('(max-width: 640px)').matches) return 1;
+            if (event.calendarRowSpan) return Math.min(4, Math.max(1, Number(event.calendarRowSpan)));
+
+            const length = (event.calendarLabel || event.title || '').length;
+
+            return length > 80 ? 3 : length > 30 ? 2 : 1;
+        },
+
+        // -------------------------------------------------------------------
+        // Navigation
+        // -------------------------------------------------------------------
+
+        get yearIndex() {
+            return this.years.indexOf(this.activeYear);
+        },
+
+        get isFirstAvailableMonth() {
+            return this.yearIndex === 0 && this.activeMonthIndex === 0;
+        },
+
+        get isLastAvailableMonth() {
+            return this.yearIndex === this.years.length - 1 && this.activeMonthIndex === 11;
+        },
+
+        get canGoToToday() {
+            return this.years.includes(this.today.year);
+        },
+
+        // Moves to a month index, crossing into the previous or next year when one exists.
+        goToMonth(monthIndex) {
+            if (monthIndex < 0 && this.yearIndex > 0) {
+                this.activeYear = this.years[this.yearIndex - 1];
+                this.activeMonthIndex = 11;
+            } else if (monthIndex > 11 && this.yearIndex < this.years.length - 1) {
+                this.activeYear = this.years[this.yearIndex + 1];
+                this.activeMonthIndex = 0;
+            } else {
+                this.activeMonthIndex = Math.min(11, Math.max(0, monthIndex));
+            }
+
+            this.closeDayModal();
+        },
+
+        previousMonth() {
+            this.goToMonth(this.activeMonthIndex - 1);
+        },
+
+        nextMonth() {
+            this.goToMonth(this.activeMonthIndex + 1);
+        },
+
+        changeYear() {
+            this.closeDayModal();
+        },
+
+        goToToday() {
+            if (!this.canGoToToday) return;
+
+            this.activeYear = this.today.year;
+            this.activeMonthIndex = this.today.month - 1;
+            this.closeDayModal();
+        },
+
+        // Shows an event's month on the grid and scrolls up to it.
+        goToEventMonth(event) {
+            const start = parseLocalDateTime(event.start);
+            if (!this.years.includes(start.getFullYear())) return;
+
+            this.activeYear = start.getFullYear();
+            this.activeMonthIndex = start.getMonth();
+            this.closeDayModal();
+
+            requestAnimationFrame(() => {
+                document.getElementById('calendar-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        },
+
+        showNextYear() {
+            this.showNextYearEvents = true;
+        },
+
+        // Jumps from the event index to the event's card and briefly highlights it.
+        scrollToEvent(event) {
+            const target = document.getElementById(`event-${event.id}`);
+            if (!target) return;
+
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.replaceState(null, '', `#event-${event.id}`);
+
+            // Remove and re-add on the next frame so the animation restarts on repeat clicks.
+            target.classList.remove('event-card-highlight');
+            requestAnimationFrame(() => target.classList.add('event-card-highlight'));
+            setTimeout(() => target.classList.remove('event-card-highlight'), 1800);
+        },
+
+        // -------------------------------------------------------------------
+        // Day dialog
+        // -------------------------------------------------------------------
+
+        get isDayModalOpen() {
+            return this.modalDateKey !== null;
+        },
+
+        get modalEvents() {
+            return this.modalDateKey ? this.getEventsForDateKey(this.modalDateKey) : [];
+        },
+
+        get modalDateLabel() {
+            return this.modalDateKey ? formatDateKey(this.modalDateKey) : '';
+        },
+
+        openDayModal(dateKey) {
+            if (!this.getEventsForDateKey(dateKey).length) return;
+
+            this.modalDateKey = dateKey;
+            document.body.classList.add('calendar-modal-open');
+
+            requestAnimationFrame(() => document.getElementById('calendar-day-modal-close')?.focus());
+        },
+
+        openEventDayModal(event) {
+            this.openDayModal(getEventDateKey(event));
+        },
+
+        closeDayModal() {
+            this.modalDateKey = null;
+            document.body.classList.remove('calendar-modal-open');
+        },
+
+        // Day cells act as buttons: Enter or Space opens them.
+        handleDayKeydown(cell, event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+
+            event.preventDefault();
+            this.openDayModal(cell.dateKey);
+        },
+
+        handleModalKeydown(event) {
+            if (event.key !== 'Escape') return;
+
+            event.preventDefault();
+            this.closeDayModal();
+        },
+
+        // Only a click on the backdrop itself closes, not one inside the dialog.
+        handleModalBackdrop(event) {
+            if (event.target === event.currentTarget) this.closeDayModal();
+        },
+
+        getDayAriaLabel(cell) {
+            const count = cell.events.length;
+
+            return `Open ${count} ${count === 1 ? 'event' : 'events'} for ${formatDateKey(cell.dateKey)}`;
+        },
+
+        // -------------------------------------------------------------------
+        // Event cards
+        // -------------------------------------------------------------------
+
+        // True from the start time until the end time (or the end of the day when there's no end).
+        isEventInProgress(event) {
+            const start = parseLocalDateTime(event.start);
+            const end = parseLocalDateTime(event.end);
+            const now = new Date();
+
+            if (now < start) return false;
+
+            return end ? now <= end : getEventDateKey(event) === this.today.key;
+        },
+
+        getEventTimeRemainingLabel(event) {
+            const end = parseLocalDateTime(event.end);
+            if (!end) return 'This event is happening now!';
+
+            // Compare midnights, and round because DST days are 23 or 25 hours long.
+            const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+            const daysLeft = Math.round((endDay - parseLocalDateTime(this.today.key)) / MS_PER_DAY);
+
+            if (daysLeft <= 0) return 'Last day of this event';
+
+            return daysLeft === 1 ? '1 day left on this event' : `${daysLeft} days left on this event`;
+        },
+
+        formatEventMobileDateParts(event) {
+            const start = parseLocalDateTime(event.start);
+
+            return {
+                weekday: start.toLocaleDateString('en-US', { weekday: 'long' }),
+                month: start.toLocaleDateString('en-US', { month: 'long' }),
+                day: start.getDate()
+            };
+        },
+
+        formatEventIndexDate(event) {
+            return parseLocalDateTime(event.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        },
+
+        getChipClass(event) {
+            return [
+                'calendar-chip',
+                getCategory(event.category).badgeClass,
+                !isPublicEvent(event) && 'calendar-chip-muted'
+            ].filter(Boolean).join(' ');
+        },
+
+        getMajorEventClass(event) {
+            return ['event-card', 'event-card-with-date', 'major-event-card', isPastEvent(event) && 'event-card-past']
+                .filter(Boolean).join(' ');
+        },
+
+        getMinorEventClass(event) {
+            return ['minor-event-card', isPastEvent(event) && 'minor-event-card-past']
+                .filter(Boolean).join(' ');
+        },
+
+        // Past events hide their links (flyers, sign-ups) since they no longer apply.
+        getVisibleLinks(event) {
+            if (isPastEvent(event)) return [];
+
+            return (event.links || []).filter(link => link?.href && link?.label);
+        },
+
+        // -------------------------------------------------------------------
+        // Seasonal styling
+        // -------------------------------------------------------------------
+
+        getMonthHeaderStyle(offset) {
+            const { monthIndex } = this.getRelativeMonth(offset);
+
+            return {
+                background: `radial-gradient(circle at 100% 0%, ${accent(monthIndex, 0.48)} 0%, ${accent(monthIndex, 0.16)} 32%, transparent 68%), #fff`
+            };
+        },
+
+        getContinuingMonthHeadingStyle(event) {
+            const monthIndex = parseLocalDateTime(event.start).getMonth();
+
+            return {
+                borderBottomColor: accent(monthIndex, 0.65),
+                background: `linear-gradient(0deg, ${accent(monthIndex, 0.12)} 0%, transparent 45%)`
+            };
+        },
+
+        // Events that cross into another month blend both months' accents.
+        getEventDateStyle(event) {
+            const start = parseLocalDateTime(event.start);
+            const end = parseLocalDateTime(event.end);
+            const startMonth = start.getMonth();
+            const crossesMonths = end && toDateKey(start).slice(0, 7) !== toDateKey(end).slice(0, 7);
+
+            if (!crossesMonths) {
+                return {
+                    background: `linear-gradient(145deg, ${accent(startMonth, 0.18)} 0%, ${accent(startMonth, 0.07)} 58%, rgba(255, 255, 255, 0.96) 100%)`,
+                    borderColor: accent(startMonth, 0.32)
+                };
+            }
+
+            const endMonth = end.getMonth();
+
+            return {
+                background: [
+                    `radial-gradient(circle at 0% 0%, ${accent(startMonth, 0.26)} 0%, ${accent(startMonth, 0.1)} 34%, transparent 62%)`,
+                    `radial-gradient(circle at 100% 100%, ${accent(endMonth, 0.26)} 0%, ${accent(endMonth, 0.1)} 34%, transparent 62%)`,
+                    'linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.94))'
+                ].join(', '),
+                borderColor: accent(startMonth, 0.28),
+                boxShadow: `inset 0 0 0 1px ${accent(endMonth, 0.12)}`
+            };
+        }
+    };
+};
+
+// Fills the static placeholders with templates, then mounts Petite Vue on <main>.
+const templates = {
+    'calendar-grid': getCalendarTemplate,
+    'event-list': getEventIndexTemplate,
+    'calendar-list': getEventListTemplate
+};
+
+for (const [id, getTemplate] of Object.entries(templates)) {
+    const target = document.getElementById(id);
+    if (target) target.innerHTML = getTemplate();
+}
+
+document.getElementById('calendar-grid')?.classList.remove('calendar-grid-loading');
+
+const root = document.querySelector('main');
+root.setAttribute('v-scope', 'calendarApp()');
+createApp({ calendarApp }).mount(root);

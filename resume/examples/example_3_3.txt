@@ -1,0 +1,225 @@
+// Calendar content. Club members edit this file directly, so it stays plain data:
+// no markup, and dates written exactly as they'd appear on a flyer.
+
+export const eventCategories = [
+    { id: 'meeting', label: 'Club Meeting', icon: 'fa-calendar-check', badgeClass: 'bg-blue-100 text-blue-900 border-blue-200' },
+    { id: 'fundraiser', label: 'Fundraiser', icon: 'fa-hand-holding-heart', badgeClass: 'bg-rose-100 text-rose-900 border-rose-300' },
+    { id: 'service', label: 'Service Project', icon: 'fa-people-carry-box', badgeClass: 'bg-green-100 text-green-900 border-green-300' },
+    { id: 'community', label: 'Community Event', icon: 'fa-people-group', badgeClass: 'bg-purple-100 text-purple-900 border-purple-300' },
+    { id: 'club', label: 'Club Event', icon: 'fa-users', badgeClass: 'bg-navy text-gold border-gold' },
+    { id: 'local', label: 'Community Event', icon: 'fa-location-dot', badgeClass: 'bg-teal-100 text-teal-900 border-teal-300' },
+    { id: 'federal-holiday', label: 'Federal Holiday', icon: 'fa-flag-usa', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300' },
+    { id: 'california-holiday', label: 'California State Holiday', icon: 'fa-star', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
+    { id: 'observance', label: 'Calendar Observance', icon: 'fa-calendar-day', badgeClass: 'bg-sky-100 text-sky-900 border-sky-300' }
+];
+
+// ---------------------------------------------------------------------------
+// Recurring events: one definition, many dates
+// ---------------------------------------------------------------------------
+
+// Meetings are the 2nd and 4th Tuesday, with exceptions the club decides each
+// year (summer break, holidays), so the dates are listed rather than computed.
+const clubMeetingDates = [
+    '2026-01-13', '2026-01-27',
+    '2026-02-10', '2026-02-24',
+    '2026-03-10', '2026-03-24',
+    '2026-04-14', '2026-04-28',
+    '2026-05-12', '2026-05-26',
+    '2026-06-09', '2026-06-23',
+    '2026-07-28',
+    '2026-08-11', '2026-08-25',
+    '2026-09-08', '2026-09-22',
+    '2026-10-13', '2026-10-27',
+    '2026-11-10', '2026-11-24'
+];
+
+// Weekly YYYY-MM-DD dates from start to end, inclusive. Uses local dates so
+// nothing shifts a day across UTC or daylight saving changes.
+const getWeeklyDates = (startDate, endDate) => {
+    const toDate = value => {
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(year, month - 1, day);
+    };
+
+    const dates = [];
+    const end = toDate(endDate);
+
+    for (const current = toDate(startDate); current <= end; current.setDate(current.getDate() + 7)) {
+        const month = String(current.getMonth() + 1).padStart(2, '0');
+        const day = String(current.getDate()).padStart(2, '0');
+
+        dates.push(`${current.getFullYear()}-${month}-${day}`);
+    }
+
+    return dates;
+};
+
+export const recurringEventSets = [
+    {
+        id: 'club-meeting',
+        title: 'Fallbrook Ranch Lions Club Meeting',
+        calendarLabel: 'Club Meeting',
+        category: 'meeting',
+        startTime: '18:00',
+        endTime: '19:00',
+        timezone: 'America/Los_Angeles',
+        summary: 'Regular Fallbrook Ranch Lions Club meeting. Visitors and prospective members are welcome.',
+        locationName: 'Community Health & Wellness Center',
+        locationAddress: '1636 E. Mission Rd., Fallbrook, CA 92028',
+        room: 'Room 4, unless posted signs indicate a change',
+        dates: clubMeetingDates
+    },
+    {
+        id: 'fallbrook-farmers-market',
+        title: 'Farmers Market Downtown on Main Ave.',
+        calendarLabel: 'Farmers Market',
+        category: 'local',
+        startTime: '09:00',
+        endTime: '13:00',
+        timezone: 'America/Los_Angeles',
+        summary: 'Weekly farmers market featuring local vendors in downtown Fallbrook.',
+        locationName: 'Downtown Fallbrook',
+        locationAddress: 'Main Ave., Fallbrook, CA 92028',
+        showInList: false,
+        dates: getWeeklyDates('2026-07-25', '2027-12-31')
+    }
+];
+
+// ---------------------------------------------------------------------------
+// One-off events
+// ---------------------------------------------------------------------------
+
+export const singleEvents = [
+    {
+        id: 'rummage-sale-2026',
+        title: 'Rummage Sale Fundraiser',
+        category: 'fundraiser',
+        start: '2026-02-21T10:00:00',
+        end: '2026-02-21T15:00:00',
+        timezone: 'America/Los_Angeles',
+        summary: 'Rummage sale to benefit the club’s Sight Campaign, which provides vision services to local students.',
+        locationName: 'Community Health & Wellness Center',
+        locationAddress: '1636 E. Mission Rd., Fallbrook, CA 92028',
+        links: [
+            { label: 'Download Flyer', href: './files/rummage-sale-flyer.pdf' }
+        ]
+    },
+    {
+        id: 'installation-dinner-2026',
+        title: 'Fallbrook Ranch Installation Dinner',
+        category: 'club',
+        start: '2026-07-14T18:00:00',
+        end: null,
+        timezone: 'America/Los_Angeles',
+        summary: 'Installation dinner at Backdraft Bar & Grill in Bonsall.',
+        locationName: 'Backdraft Bar & Grill',
+        locationAddress: '5525 Mission Rd., Ste. F, Bonsall, CA'
+    },
+    {
+        id: 'fallbrook-avocado-festival-2026',
+        title: 'Fallbrook Avocado Festival',
+        category: 'local',
+        start: '2026-04-19T09:00:00',
+        end: '2026-04-19T17:00:00',
+        timezone: 'America/Los_Angeles',
+        summary: 'Annual downtown celebration with avocados, local vendors, food and community activities. Free admission.',
+        locationName: 'Downtown Fallbrook',
+        locationAddress: 'Main Avenue, Fallbrook, CA 92028'
+    }
+    // ...more events
+];
+
+// ---------------------------------------------------------------------------
+// Holidays and observances
+//
+// Dates are the actual calendar date. observedDate is set when the federal
+// day off falls on a different day (e.g. July 4 on a Saturday).
+// Federal and state lists overlap; calendar-functions.js merges them.
+// ---------------------------------------------------------------------------
+
+export const federalHolidays = {
+    newYearsDay: { title: 'New Year’s Day', slug: 'new-years-day' },
+    martinLutherKingJrDay: { title: 'Birthday of Martin Luther King, Jr.', slug: 'martin-luther-king-jr-day' },
+    washingtonsBirthday: { title: 'Washington’s Birthday', slug: 'washingtons-birthday' },
+    memorialDay: { title: 'Memorial Day', slug: 'memorial-day' },
+    juneteenth: { title: 'Juneteenth National Independence Day', slug: 'juneteenth' },
+    independenceDay: { title: 'Independence Day', slug: 'independence-day' },
+    laborDay: { title: 'Labor Day', slug: 'labor-day' },
+    columbusDay: { title: 'Columbus Day', slug: 'columbus-day' },
+    veteransDay: { title: 'Veterans Day', slug: 'veterans-day' },
+    thanksgivingDay: { title: 'Thanksgiving Day', slug: 'thanksgiving-day' },
+    christmasDay: { title: 'Christmas Day', slug: 'christmas-day' }
+};
+
+export const federalHolidayDates = {
+    2026: {
+        newYearsDay: { date: '2026-01-01' },
+        martinLutherKingJrDay: { date: '2026-01-19' },
+        washingtonsBirthday: { date: '2026-02-16' },
+        memorialDay: { date: '2026-05-25' },
+        juneteenth: { date: '2026-06-19' },
+        independenceDay: { date: '2026-07-04', observedDate: '2026-07-03' },
+        laborDay: { date: '2026-09-07' },
+        columbusDay: { date: '2026-10-12' },
+        veteransDay: { date: '2026-11-11' },
+        thanksgivingDay: { date: '2026-11-26' },
+        christmasDay: { date: '2026-12-25' }
+    }
+    // ...2027 and 2028
+};
+
+export const californiaHolidays = {
+    newYearsDay: { title: 'New Year’s Day', slug: 'new-years-day' },
+    martinLutherKingJrDay: { title: 'Martin Luther King Jr. Day', slug: 'martin-luther-king-jr-day' },
+    presidentsDay: { title: 'Presidents’ Day', slug: 'presidents-day' },
+    farmworkersDay: { title: 'Farmworkers Day', slug: 'farmworkers-day' },
+    memorialDay: { title: 'Memorial Day', slug: 'memorial-day' },
+    independenceDay: { title: 'Independence Day', slug: 'independence-day' },
+    laborDay: { title: 'Labor Day', slug: 'labor-day' },
+    veteransDay: { title: 'Veterans Day', slug: 'veterans-day' },
+    thanksgivingDay: { title: 'Thanksgiving Day', slug: 'thanksgiving-day' },
+    dayAfterThanksgiving: { title: 'Day after Thanksgiving', slug: 'day-after-thanksgiving' },
+    christmasDay: { title: 'Christmas Day', slug: 'christmas-day' }
+};
+
+// From the official CalHR schedule. Add later years as CalHR publishes them.
+export const californiaHolidayDates = {
+    2026: {
+        newYearsDay: '2026-01-01',
+        martinLutherKingJrDay: '2026-01-19',
+        presidentsDay: '2026-02-16',
+        farmworkersDay: '2026-03-31',
+        memorialDay: '2026-05-25',
+        independenceDay: '2026-07-04',
+        laborDay: '2026-09-07',
+        veteransDay: '2026-11-11',
+        thanksgivingDay: '2026-11-26',
+        dayAfterThanksgiving: '2026-11-27',
+        christmasDay: '2026-12-25'
+    }
+};
+
+export const observances = {
+    valentinesDay: { title: 'Valentine’s Day', slug: 'valentines-day', summary: 'Common calendar observance.' },
+    stPatricksDay: { title: 'St. Patrick’s Day', slug: 'st-patricks-day', summary: 'Common calendar observance.' },
+    easterSunday: { title: 'Easter Sunday', slug: 'easter-sunday', summary: 'Christian observance.' },
+    earthDay: { title: 'Earth Day', slug: 'earth-day', summary: 'Environmental observance.' },
+    mothersDay: { title: 'Mother’s Day', slug: 'mothers-day', summary: 'Common calendar observance.' },
+    fathersDay: { title: 'Father’s Day', slug: 'fathers-day', summary: 'Common calendar observance.' },
+    halloween: { title: 'Halloween', slug: 'halloween', summary: 'Common calendar observance.' },
+    newYearsEve: { title: 'New Year’s Eve', slug: 'new-years-eve', summary: 'Common calendar observance.' }
+};
+
+export const observanceDates = {
+    2026: {
+        valentinesDay: '2026-02-14',
+        stPatricksDay: '2026-03-17',
+        easterSunday: '2026-04-05',
+        earthDay: '2026-04-22',
+        mothersDay: '2026-05-10',
+        fathersDay: '2026-06-21',
+        halloween: '2026-10-31',
+        newYearsEve: '2026-12-31'
+    }
+    // ...2027 and 2028
+};

@@ -235,7 +235,10 @@ for (const example of examples) {
         filePanels.push(panel);
     }
 
+    // Small screens: only the active example shows its files, and it sticks to the top while you read its code.
     const block = document.createElement('div');
+    block.dataset.exampleBlock = exampleId;
+    block.className = 'group max-md:data-active:sticky max-md:data-active:top-0 max-md:data-active:z-10 max-md:data-active:-mx-4 max-md:data-active:border-b max-md:data-active:border-neutral-200 max-md:data-active:bg-white max-md:data-active:px-4 max-md:data-active:py-2';
     const link = document.createElement('a');
     link.href = '#' + exampleId;
     link.className = 'block rounded-md px-3 py-2 hover:bg-neutral-100 aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white';
@@ -244,11 +247,20 @@ for (const example of examples) {
     exampleLinks.push(link);
 
     const fileList = document.createElement('ul');
-    fileList.className = 'mt-2 ml-3 border-l border-neutral-200 pl-3 font-mono text-[13px]';
+    fileList.className = 'mt-2 ml-3 border-l border-neutral-200 pl-3 font-mono text-[13px] max-md:hidden max-md:group-data-active:block max-md:max-h-[28vh] max-md:overflow-y-auto';
     renderTree(buildTree(paths), exampleId, 0, fileList);
 
     block.append(link, fileList);
     nav.append(block);
+}
+
+const isSmallScreen = () => matchMedia('(max-width: 47.99rem)').matches;
+const activeBlock = () => nav.querySelector('[data-active]');
+
+// Scrolls an element to just below the sticky example block.
+function scrollBelowStickyBlock(element) {
+    element.style.scrollMarginTop = (activeBlock()?.offsetHeight || 0) + 16 + 'px';
+    element.scrollIntoView();
 }
 
 // The hash picks the example; file buttons swap panels within it and are remembered per example.
@@ -256,6 +268,13 @@ function selectFile(fileKey) {
     filePanels.forEach(panel => panel.hidden = panel.dataset.filePanel !== fileKey);
     fileButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.file === fileKey));
 }
+
+// On small screens, switching files while partway down the code jumps to the top of the new file.
+nav.addEventListener('click', event => {
+    if (!isSmallScreen() || !event.target.closest('button[data-file]')) return;
+    const panel = filePanels.find(panel => !panel.hidden);
+    if (panel && panel.getBoundingClientRect().top < activeBlock().getBoundingClientRect().bottom) scrollBelowStickyBlock(panel);
+});
 
 function showExample(scrollIntoView) {
     const hashId = location.hash.slice(1);
@@ -265,8 +284,9 @@ function showExample(scrollIntoView) {
     exampleLinks.forEach(link => link.getAttribute('href') === '#' + currentId
         ? link.setAttribute('aria-current', 'page')
         : link.removeAttribute('aria-current'));
+    nav.querySelectorAll('[data-example-block]').forEach(block => block.toggleAttribute('data-active', block.dataset.exampleBlock === currentId));
     selectFile(activeFileByExample[currentId] || filePanels.find(panel => current.contains(panel)).dataset.filePanel);
-    if (scrollIntoView && matchMedia('(max-width: 47.99rem)').matches) current.scrollIntoView();
+    if (scrollIntoView && isSmallScreen()) scrollBelowStickyBlock(current);
 }
 
 addEventListener('hashchange', () => showExample(true));

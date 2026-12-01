@@ -1,0 +1,292 @@
+import {
+    eventCategories,
+    recurringEventSets,
+    singleEvents,
+    federalHolidays,
+    federalHolidayDates,
+    californiaHolidays,
+    californiaHolidayDates,
+    observances,
+    observanceDates
+} from './data-calendar.js';
+
+export const TIMEZONE = 'America/Los_Angeles';
+
+export const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+export const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const defaultCategory = {
+    id: 'general',
+    label: 'Event',
+    icon: 'fa-calendar-days',
+    badgeClass: 'bg-gray-100 text-gray-800 border-gray-200'
+};
+
+const HOLIDAY_CATEGORIES = ['federal-holiday', 'california-holiday', 'observance'];
+
+const longDate = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+
+// ---------------------------------------------------------------------------
+// Date layer
+//
+// Event times are stored as local wall-clock strings ("2026-07-14T18:00:00").
+// new Date("2026-07-14") parses as UTC midnight, which lands on the previous
+// day anywhere west of Greenwich, so strings are always split and passed to
+// the local Date constructor instead.
+// ---------------------------------------------------------------------------
+
+// Parses YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss as a local date with no UTC conversion.
+export const parseLocalDateTime = value => {
+    if (!value) return null;
+
+    const [datePart, timePart = '00:00:00'] = value.split('T');
+    const [year, month, day] = datePart.split('-').map(Number);
+    const [hour = 0, minute = 0, second = 0] = timePart.split(':').map(Number);
+
+    return new Date(year, month - 1, day, hour, minute, second);
+};
+
+// Formats a Date as a YYYY-MM-DD key using its local date.
+export const toDateKey = date => {
+    if (!date) return '';
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${date.getFullYear()}-${month}-${day}`;
+};
+
+export const getEventDateKey = event => toDateKey(parseLocalDateTime(event.start));
+
+// Sort comparator for events by start time.
+export const byStart = (a, b) => parseLocalDateTime(a.start) - parseLocalDateTime(b.start);
+
+// "Today" is the club's date in Pacific time, wherever the visitor happens to be.
+export const getPacificToday = () => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: TIMEZONE,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric'
+    }).formatToParts(new Date());
+
+    const value = type => Number(parts.find(part => part.type === type).value);
+    const today = { year: value('year'), month: value('month'), day: value('day') };
+
+    return {
+        ...today,
+        key: toDateKey(new Date(today.year, today.month - 1, today.day))
+    };
+};
+
+// Formats a YYYY-MM-DD key as "Tuesday, July 14, 2026".
+export const formatDateKey = dateKey => {
+    const date = parseLocalDateTime(dateKey);
+
+    return date ? date.toLocaleDateString('en-US', longDate) : '';
+};
+
+// ---------------------------------------------------------------------------
+// Event formatting
+// ---------------------------------------------------------------------------
+
+const hasTime = value => typeof value === 'string' && value.includes('T');
+
+// "6 PM", "6:30 PM". The no-break space keeps AM/PM attached to the number.
+const formatTime = date => date
+    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    .replace(':00', '')
+    .replace(/\s+(AM|PM)$/i, ' $1');
+
+// Returns the start and end as Dates, and whether they fall on different days.
+const getEventSpan = event => {
+    const start = parseLocalDateTime(event.start);
+    const end = parseLocalDateTime(event.end);
+
+    return {
+        start,
+        end,
+        isRange: Boolean(start && end && toDateKey(start) !== toDateKey(end))
+    };
+};
+
+// "6 PM", "6 – 8 PM" style time text, or empty for all-day and date-only events.
+export const formatEventTime = event => {
+    if (event.allDay || !hasTime(event.start)) return '';
+
+    const { start, end } = getEventSpan(event);
+    const startTime = formatTime(start);
+
+    return end && hasTime(event.end)
+        ? `${startTime} – ${formatTime(end)}`
+        : startTime;
+};
+
+const toDisplayParts = date => ({
+    month: date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    day: String(date.getDate()),
+    weekday: date.toLocaleDateString('en-US', { weekday: 'short' })
+});
+
+// Parts for the stacked date rail on event cards. Multi-day events get both ends.
+export const formatEventDateParts = event => {
+    const { start, end, isRange } = getEventSpan(event);
+
+    if (!start) {
+        return { isRange: false, start: { month: '', day: '', weekday: '' }, end: null, time: '' };
+    }
+
+    return {
+        isRange,
+        start: toDisplayParts(start),
+        end: isRange ? toDisplayParts(end) : null,
+        time: formatEventTime(event)
+    };
+};
+
+// Full date text, e.g. "Saturday, October 17, 2026 · 10 AM – 3 PM".
+// Ranges only repeat the year when the event crosses into a new one.
+export const formatEventDate = event => {
+    const { start, end, isRange } = getEventSpan(event);
+    if (!start) return '';
+
+    let dateText = start.toLocaleDateString('en-US', longDate);
+
+    if (isRange) {
+        const sameYear = start.getFullYear() === end.getFullYear();
+        const startText = start.toLocaleDateString('en-US', {
+            ...longDate,
+            year: sameYear ? undefined : 'numeric'
+        });
+
+        dateText = `${startText} – ${end.toLocaleDateString('en-US', longDate)}`;
+    }
+
+    const timeText = formatEventTime(event);
+
+    return timeText ? `${dateText} · ${timeText}` : dateText;
+};
+
+// ---------------------------------------------------------------------------
+// Building the event list
+// ---------------------------------------------------------------------------
+
+const allDayEvent = ({ id, title, category, date, summary }) => ({
+    id,
+    title,
+    category,
+    start: `${date}T00:00:00`,
+    end: `${date}T23:59:59`,
+    timezone: TIMEZONE,
+    summary,
+    allDay: true,
+    showInList: false
+});
+
+// Federal and California holidays often share a date. Those merge into a
+// single entry that keeps the federal name and mentions both jurisdictions.
+const getHolidayEvents = () => {
+    const byDate = new Map();
+
+    const add = (definition, date, jurisdiction, observedDate = null) => {
+        const existing = byDate.get(date);
+
+        if (!existing) {
+            byDate.set(date, { definition, date, observedDate, jurisdictions: new Set([jurisdiction]) });
+            return;
+        }
+
+        existing.jurisdictions.add(jurisdiction);
+
+        if (jurisdiction === 'federal') {
+            existing.definition = definition;
+            existing.observedDate = observedDate;
+        }
+    };
+
+    for (const dates of Object.values(federalHolidayDates)) {
+        for (const [key, { date, observedDate }] of Object.entries(dates)) {
+            add(federalHolidays[key], date, 'federal', observedDate);
+        }
+    }
+
+    for (const dates of Object.values(californiaHolidayDates)) {
+        for (const [key, date] of Object.entries(dates)) {
+            add(californiaHolidays[key], date, 'california');
+        }
+    }
+
+    return [...byDate.values()].map(({ definition, date, observedDate, jurisdictions }) => {
+        const isFederal = jurisdictions.has('federal');
+        const isCalifornia = jurisdictions.has('california');
+
+        const summary = [
+            isFederal && isCalifornia ? 'Federal holiday and California state holiday.'
+                : isFederal ? 'Federal holiday.'
+                : 'California state holiday.',
+            observedDate && observedDate !== date
+                ? `Observed by most federal employees on ${formatDateKey(observedDate)}.`
+                : ''
+        ].filter(Boolean).join(' ');
+
+        return allDayEvent({
+            id: `holiday-${definition.slug}-${date}`,
+            title: definition.title,
+            category: isFederal ? 'federal-holiday' : 'california-holiday',
+            date,
+            summary
+        });
+    });
+};
+
+const getObservanceEvents = () =>
+    Object.values(observanceDates).flatMap(dates =>
+        Object.entries(dates).map(([key, date]) => {
+            const { title, slug, summary } = observances[key];
+
+            return allDayEvent({ id: `observance-${slug}-${date}`, title, category: 'observance', date, summary });
+        })
+    );
+
+// Expands each recurring set (one definition, many dates) into dated events.
+const getRecurringEvents = () =>
+    recurringEventSets.flatMap(({ dates, startTime, endTime, ...set }) =>
+        dates.map(date => ({
+            ...set,
+            id: `${set.id}-${date}`,
+            calendarLabel: set.calendarLabel || set.title,
+            start: `${date}T${startTime}:00`,
+            end: `${date}T${endTime}:00`,
+            links: set.links || [],
+            isRecurring: true
+        }))
+    );
+
+// Every event on the calendar, sorted by start time.
+export const getCalendarEvents = () => [
+    ...getRecurringEvents(),
+    ...singleEvents,
+    ...getHolidayEvents(),
+    ...getObservanceEvents()
+].sort(byStart);
+
+// ---------------------------------------------------------------------------
+// Event checks
+// ---------------------------------------------------------------------------
+
+export const getCategory = id => eventCategories.find(category => category.id === id) || defaultCategory;
+
+export const isHolidayEvent = event => HOLIDAY_CATEGORIES.includes(event.category);
+
+// Meetings, holidays and anything flagged showInList: false stay on the grid only.
+export const isPublicEvent = event => event.category !== 'meeting' && event.showInList !== false;
+
+export const isPastEvent = event => {
+    const end = parseLocalDateTime(event.end || event.start);
+
+    return end ? end < new Date() : false;
+};

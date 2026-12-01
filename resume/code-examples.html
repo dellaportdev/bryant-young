@@ -50,12 +50,14 @@
             </a>
         </header>
 
-        <div id="layout" class="mt-8 grid gap-8 items-start md:grid-cols-[16rem_minmax(0,1fr)]">
+        <div id="layout" class="mt-8 grid gap-2 items-start md:gap-8 md:grid-cols-[16rem_minmax(0,1fr)]">
 
-            <!-- Content for this generated based on main > sections -->
-            <nav id="nav" aria-label="Examples" class="space-y-6 text-sm md:sticky md:top-8 print:hidden"></nav>
+            <!-- Content for this generated based on main > sections.
+                 Below md the nav uses display:contents so each example block is a grid item of #layout;
+                 that lets the active block stay sticky while scrolling through its code. -->
+            <nav id="nav" aria-label="Examples" class="max-md:contents md:space-y-6 text-sm md:sticky md:top-8 print:hidden"></nav>
 
-            <main>
+            <main class="max-md:mt-4">
 
                 <section data-example="1" hidden>
                     <div class="rounded-lg border border-neutral-200 p-5">
@@ -140,6 +142,47 @@
                 
                     <script type="text/plain" data-path="includes/classes/constant_contact.php"     data-source="example_2_1.txt"></script>
                     <script type="text/plain" data-path="admin/api_constant_contact.php"            data-source="example_2_2.txt"></script>
+                </section>
+
+                <section data-example="3" hidden>
+                    <div class="rounded-lg border border-neutral-200 p-5">
+                        <h2 class="text-lg font-semibold">Community events calendar</h2>
+                        <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-[10rem_1fr] [&>dt]:font-medium [&>dd]:text-neutral-700">
+                        <dt>What it is</dt>
+                        <dd>The events calendar for the Fallbrook Ranch Lions Club, a local volunteer service organization. It runs entirely
+                            in the browser with no backend, CMS or build step. Members who aren't technical update events by editing a plain
+                            JavaScript data file.</dd>
+                        <dt>My role</dt>
+                        <dd>Sole developer, pro bono.</dd>
+                        <dt>Highlights</dt>
+                        <dd>
+                            <ul class="list-disc space-y-1 pl-5">
+                                <li>Date layer that parses and formats local dates without UTC drift, with "today" pinned to
+                                    Pacific time no matter where the visitor is.</li>
+                                <li>Recurring event sets expand into dated events, merged with one-off club events and federal and
+                                    California holidays. Overlapping holidays are combined into one entry.</li>
+                                <li>Month grid, upcoming schedule and yearly index views, with multi-day ranges, all-day events,
+                                    in-progress countdowns and category filters.</li>
+                                <li>Accessible day-detail dialog with keyboard support, Escape to close and focus management.</li>
+                            </ul>
+                        </dd>
+                            <dt>Tech</dt>
+                            <dd class="flex flex-wrap gap-1.5">
+                                <span class="chip" data-icon="fa-brands fa-js">JavaScript</span>
+                                <span class="chip" data-icon="fa-brands fa-vuejs">Petite Vue</span>
+                                <span class="chip" data-icon="fa-solid fa-clock">Intl API</span>
+                                <span class="chip" data-icon="si:tailwindcss">Tailwind</span>
+                            </dd>
+                            <dt>Links</dt>
+                            <dd class="flex flex-wrap gap-2">
+                                <a class="ext-link" href="https://fallbrooklions.org/calendar.html" target="_blank" rel="noopener noreferrer">Live site<i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i></a>
+                            </dd>
+                        </dl>
+                    </div>
+
+                    <script type="text/plain" data-path="src/calendar-functions.js"                 data-source="example_3_1.txt"></script>
+                    <script type="text/plain" data-path="src/calendar.js"                           data-source="example_3_2.txt"></script>
+                    <script type="text/plain" data-path="src/data-calendar.js"                      data-source="example_3_3.txt"></script>
                 </section>
 
             </main>
