@@ -95,8 +95,14 @@
         <li>Written recommendations/references from all previous managers.</li>
         <li>Flexible and able to pick up new languages with minimal training.</li>
         <li>Comfortable maintaining, modernizing, or replacing legacy systems.</li>
-        <li>Uses AI for productivity, reads and verifies all code it produces.</li>
+    </ul>
+    
+    <h2>AI Usage</h2>
+    <ul>
+        <li>Thoroughly reviews AI-generated content before using it.</li>
+        <li>Comfortable using more or less AI</li>
         <li>Uses AI for code, but not for text or written communication.</li>
+        <li>Has a strong understanding of AI's strengths and limitations.</li>
     </ul>
 
     <h2>Skills</h2>
@@ -162,13 +168,17 @@
 
     <h2>Personal projects as examples of recent work</h2>
 
-    <h3><strong><a href="https://clanorb.com" target="_blank" rel="noopener noreferrer">clanorb.com</a></strong> - SvelteKit, TypeScript, PostgreSQL</h3>
+    <h3><strong><a href="https://clanorb.com" target="_blank" rel="noopener noreferrer">clanorb.com</a></strong> - SvelteKit, TypeScript, Node.js, PostgreSQL, Tailwind CSS</h3>
     <ul>
-        <li>Personal gaming community site used as a sandbox for new tooling.</li>
-        <li>Battle.net Profile API integration with data normalization into PostgreSQL and a local API abstraction layer for the front-end.</li>
-        <li>Discord OAuth authentication, custom UDP packet parser for a legacy master server, and news aggregation from public REST/XML APIs.</li>
-        <li>API caching layer handling rate limiting and stale data.</li>
-        <li>Self-hosted Arch Linux server behind Cloudflare using Caddy, with a Git hook-based CI/CD pipeline replacing a Heroku deployment.</li>
+        <li>Full-stack community site for a long-running gaming group, used as a sandbox for new tools and patterns.</li>
+        <li>Authentication system built from scratch: OAuth 2.0 (Discord, Battle.net), Steam OpenID, Argon2 password hashing, TOTP two-factor auth with recovery codes, email verification, session management and rate limiting.</li>
+        <li>Role-based admin dashboard with audit logging, scheduled background jobs, cache management, and privacy-friendly analytics with GeoIP.</li>
+        <li>Third-party API integrations (Blizzard, Steam, Discord, REST/XML feeds), with data normalized into PostgreSQL and served through an internal API layer.</li>
+        <li>PostgreSQL caching layer with TTLs, stale-data fallback, request deduplication, retry with backoff and rate-limit handling.</li>
+        <li>Real-time player activity tracking over WebSockets.</li>
+        <li>Discord bot running inside the web app, with database-backed leader election so only one instance runs at a time.</li>
+        <li>Data migration of a legacy phpBB forum into a searchable archive, and versioned SQL schema migrations.</li>
+        <li>Self-hosted on Linux behind a Cloudflare Tunnel, managed with PM2. Moved off Heroku to a Git push-to-deploy CI/CD pipeline.</li>
     </ul>
 
     <h3><strong><a href="https://fallbrooklions.org" target="_blank" rel="noopener noreferrer">fallbrooklions.org</a></strong> - JavaScript, Petite Vue, Tailwind CSS</h3>
