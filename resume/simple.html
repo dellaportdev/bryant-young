@@ -6,19 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bryant Young - Resume</title>
 
-    <link rel="preconnect" href="https://rsms.me/">
-    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,700;1,400&display=swap">
     <script data-goatcounter="https://bryantyoung.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
     <style>
         /* Keeping it simple */
         body {
-            font-family: Inter, sans-serif;
+            font-family: "IBM Plex Sans", sans-serif;
             font-size: 15px;
             line-height: 1.5;
             color: #000;
             background: #fff;
-            max-width: 44em;
+            max-width: 48em;
             margin: 2em auto;
             padding: 0 1em;
         }
@@ -94,9 +95,10 @@
         <li>Remote full-time since 2020 from a dedicated home office.</li>
         <li>Can provide positive references from any former team members.</li>
         <li>Written recommendations/references from all previous managers.</li>
+        <li>Comfortable working with non-technical people and enjoys mentoring junior developers.</li>
         <li>Flexible and able to pick up new languages and workflows with minimal training.</li>
+        <li>Problem-solving mindset: good at troubleshooting and finding solutions to ambiguous problems.</li>
         <li>Comfortable maintaining, modernizing, or replacing legacy systems.</li>
-        <li>Problem solving mindset: good at troubleshooting and finding solution to ambigious problems.</li>
     </ul>
     
     <h2>AI Usage</h2>
@@ -114,7 +116,7 @@
         <li>Back-end: Node.js, REST APIs, microservices</li>
         <li>Databases: MySQL, PostgreSQL, MSSQL, MongoDB</li>
         <li>Tooling: AI/LLM, Git, Docker, Webpack, CI/CD pipelines</li>
-        <li>Process: Agile/Scrum, JIRA, code reviews, mentoring junior developers</li>
+        <li>Process: Agile/Scrum, Jira, code reviews, mentoring junior developers</li>
     </ul>
 
     <h2>Experience</h2>
@@ -173,21 +175,21 @@
     <h3><strong><a href="https://clanorb.com" target="_blank" rel="noopener noreferrer">clanorb.com</a></strong> - SvelteKit, TypeScript, Node.js, PostgreSQL, Tailwind CSS</h3>
     <ul>
         <li>Full-stack community site for a long-running gaming group, used as a sandbox for new tools and patterns.</li>
-        <li>Authentication system built from scratch: OAuth 2.0 (Discord, Battle.net), Steam OpenID, Argon2 password hashing, TOTP two-factor auth with recovery codes, email verification, session management and rate limiting.</li>
+        <li>Authentication system built from scratch: OAuth 2.0 (Discord, Battle.net), Steam OpenID, Argon2 password hashing, TOTP two-factor auth with recovery codes, email verification, session management, and rate limiting.</li>
         <li>Role-based admin dashboard with audit logging, scheduled background jobs, cache management, and privacy-friendly analytics with GeoIP.</li>
         <li>Third-party API integrations (Blizzard, Steam, Discord, REST/XML feeds), with data normalized into PostgreSQL and served through an internal API layer.</li>
-        <li>PostgreSQL caching layer with TTLs, stale-data fallback, request deduplication, retry with backoff and rate-limit handling.</li>
+        <li>PostgreSQL caching layer with TTLs, stale-data fallback, request deduplication, retry with backoff, and rate-limit handling.</li>
         <li>Real-time player activity tracking over WebSockets.</li>
         <li>Discord bot running inside the web app, with database-backed leader election so only one instance runs at a time.</li>
         <li>WebGL2 3D scenes and character model rendering, plus a custom UDP protocol parser for a legacy game's master server.</li>
         <li>Self-hosted on Linux behind a Cloudflare Tunnel, managed with PM2. Moved off Heroku to a Git push-to-deploy CI/CD pipeline.</li>
     </ul>
 
-    <h3><strong><a href="https://fallbrooklions.org" target="_blank" rel="noopener noreferrer">fallbrooklions.org</a></strong> - JavaScript, Petite Vue, Tailwind CSS</h3>
+    <h3><strong><a href="https://fallbrooklions.org" target="_blank" rel="noopener noreferrer">fallbrooklions.org</a></strong> - JavaScript, petite-vue, Tailwind CSS</h3>
     <ul>
-        <li>Pro bono site for a local volunteer service organization, fully functional as a front-end only static site with no backend, CMS, or build step; all content driven by plain JavaScript data modules non-technical members can update without touching markup.</li>
-        <li>Custom events calendar built on Petite Vue with month grid, list, and index views, day-detail modal, category filters, and generated recurring events alongside federal, state, and district observances.</li>
-        <li>Timezone-safe date layer that parses and formats local dates without UTC drift, handling multi-day ranges, and all-day events.</li>
+        <li>Pro bono site for a local volunteer service organization, fully functional as a front-end-only static site with no back-end, CMS, or build step; all content driven by plain JavaScript data modules non-technical members can update without touching markup.</li>
+        <li>Custom events calendar built on petite-vue with month grid, list, and index views, day-detail modal, category filters, and generated recurring events alongside federal, state, and district observances.</li>
+        <li>Timezone-safe date layer that parses and formats local dates without UTC drift, handling multi-day ranges and all-day events.</li>
         <li>Zero-dependency QR code generator with PNG/SVG export.</li>
         <li>Accessibility: skip links, ARIA tab and dialog patterns, keyboard navigation, and focus-visible states.</li>
     </ul>
