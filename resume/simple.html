@@ -71,6 +71,24 @@
             a {
                 text-decoration: none;
             }
+
+            h2, h3 {
+                display: flow-root;
+                break-inside: avoid;
+                break-after: avoid;
+            }
+
+            .page-break {
+                break-before: page;
+                margin-top: 0;
+            }
+
+            h2::after, h3::after {
+                content: "";
+                display: block;
+                height: 6em;
+                margin-bottom: -6em;
+            }
         }
     </style>
 </head>
@@ -170,7 +188,7 @@
         <li>Developed a large number of custom purpose-built UIs and editorial tools.</li>
     </ul>
 
-    <h2>Personal projects as examples of recent work</h2>
+    <h2 class="page-break">Personal projects as examples of recent work</h2>
 
     <h3><strong><a href="https://clanorb.com" target="_blank" rel="noopener noreferrer">clanorb.com</a></strong> - SvelteKit, TypeScript, Node.js, PostgreSQL, Tailwind CSS</h3>
     <ul>
